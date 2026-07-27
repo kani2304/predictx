@@ -1,0 +1,35 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isSignedIn() { return request.auth != null; }
+    function uid()        { return request.auth.uid; }
+    function isImage()    { return request.resource.contentType.matches('image/.*'); }
+    function isPDF()      { return request.resource.contentType == 'application/pdf'; }
+    function isSmall()    { return request.resource.size < 10 * 1024 * 1024; } // 10 MB
+
+    // ── User profile pictures ─────────────────────────────────────
+    match /users/{userId}/profile/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && uid() == userId && isImage() && isSmall();
+    }
+
+    // ── Defect detection images ───────────────────────────────────
+    match /defect_images/{machineId}/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && isImage() && isSmall();
+    }
+
+    // ── Generated reports (PDF / Excel) ──────────────────────────
+    match /reports/{userId}/{fileName} {
+      allow read: if isSignedIn() && uid() == userId;
+      allow write: if false; // backend only generates reports
+    }
+
+    // ── Machine QR codes ─────────────────────────────────────────
+    match /qr_codes/{machineId}/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if false; // admin backend only
+    }
+  }
+}

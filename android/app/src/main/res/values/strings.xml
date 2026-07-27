@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PredictX</string>
+    <string name="channel_id">predictx_alerts</string>
+    <string name="channel_name">PredictX Alerts</string>
+    <string name="channel_description">Machine health alerts and maintenance reminders</string>
+</resources>

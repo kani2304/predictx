@@ -1,0 +1,61 @@
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+*.g.dart
+*.freezed.dart
+
+# Android
+android/local.properties
+android/.gradle/
+android/app/google-services.json
+android/app/keystore.jks
+android/key.properties
+android/app/src/main/assets/flutter_assets/
+
+# iOS
+ios/Pods/
+ios/.symlinks/
+ios/Flutter/Generated.xcconfig
+ios/Flutter/flutter_export_environment.sh
+
+# Backend
+backend/__pycache__/
+backend/**/__pycache__/
+backend/.venv/
+backend/venv/
+backend/*.egg-info/
+backend/.env
+backend/firebase-credentials.json
+backend/ml/xgboost_model.json
+backend/ml/yolov8_defect.pt
+backend/runs/
+backend/training_data/defects/images/
+backend/training_data/defects/labels/
+
+# IDE
+.idea/
+.vscode/settings.json
+*.iml
+*.ipr
+*.iws
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Coverage
+coverage/
+lcov.info
+
+# Secrets
+*.pem
+*.key
+*.p12
+creds/
+secrets/

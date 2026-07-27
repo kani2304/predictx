@@ -1,0 +1,30 @@
+version: '3.9'
+
+services:
+  api:
+    build: ./backend
+    container_name: predictx-api
+    ports:
+      - "8000:8000"
+    environment:
+      - FIREBASE_CREDENTIALS=/creds/firebase-credentials.json
+      - MQTT_BROKER=broker.hivemq.com
+      - MQTT_PORT=1883
+    volumes:
+      - ./backend:/app
+      - ./creds:/creds:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Optional: local MQTT broker instead of HiveMQ cloud
+  # mosquitto:
+  #   image: eclipse-mosquitto:2
+  #   ports:
+  #     - "1883:1883"
+  #     - "9001:9001"
+  #   volumes:
+  #     - ./mosquitto/config:/mosquitto/config

@@ -1,0 +1,110 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Helpers ──────────────────────────────────────────────────
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function uid() {
+      return request.auth.uid;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(uid())).data;
+    }
+
+    function userRole() {
+      return getUserData().role;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && userRole() == 'admin';
+    }
+
+    function isManagerOrAbove() {
+      return isSignedIn() && userRole() in ['admin', 'manager'];
+    }
+
+    function isEngineerOrAbove() {
+      return isSignedIn() && userRole() in ['admin', 'manager', 'engineer'];
+    }
+
+    function isAnyRole() {
+      return isSignedIn() && userRole() in ['admin', 'manager', 'engineer', 'technician'];
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && uid() == userId;
+    }
+
+    function isValidUser() {
+      return request.resource.data.keys().hasAll(['uid', 'email', 'displayName', 'role'])
+        && request.resource.data.role in ['admin', 'manager', 'engineer', 'technician'];
+    }
+
+    // ── Users ─────────────────────────────────────────────────────
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isSignedIn() && isOwner(userId) && isValidUser();
+      allow update: if (isOwner(userId) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'uid']))
+                    || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // ── Machines ──────────────────────────────────────────────────
+    match /machines/{machineId} {
+      allow read: if isAnyRole();
+      allow create, update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // ── Sensor readings (written by backend only) ─────────────────
+    match /sensor_readings/{readingId} {
+      allow read: if isAnyRole();
+      allow write: if false; // backend service account only
+    }
+
+    // ── Predictions ───────────────────────────────────────────────
+    match /predictions/{predictionId} {
+      allow read: if isEngineerOrAbove();
+      allow write: if false; // backend service account only
+    }
+
+    // ── Defect reports ────────────────────────────────────────────
+    match /defect_reports/{reportId} {
+      allow read: if isAnyRole();
+      allow create: if isAnyRole(); // technician scans and submits
+      allow update, delete: if isEngineerOrAbove();
+    }
+
+    // ── Maintenance logs ──────────────────────────────────────────
+    match /maintenance_logs/{logId} {
+      allow read: if isAnyRole();
+      allow create: if isAnyRole();
+      allow update: if isEngineerOrAbove();
+      allow delete: if isAdmin();
+    }
+
+    // ── Alerts ────────────────────────────────────────────────────
+    match /alerts/{alertId} {
+      allow read: if isAnyRole();
+      allow create: if false; // backend only
+      allow update: if isAnyRole(); // allow acknowledging
+      allow delete: if isAdmin();
+    }
+
+    // ── Audit logs ────────────────────────────────────────────────
+    match /audit_logs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false; // backend only
+    }
+
+    // ── App config (read-only for all) ────────────────────────────
+    match /app_config/{configId} {
+      allow read: if isAnyRole();
+      allow write: if isAdmin();
+    }
+  }
+}
